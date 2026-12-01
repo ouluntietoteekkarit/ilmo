@@ -207,7 +207,7 @@ def _get_quotas(registration_start: datetime, registration_end: datetime) -> Lis
     ]
 
 
-_registration_start = datetime(2026, 12, 1, 13, 37, 0)
+_registration_start = datetime(2026, 12, 2, 13, 37, 0)
 _registration_end = datetime(2026, 12, 9, 13, 37, 0)
 _quotas = _get_quotas(_registration_start, _registration_end)
 
