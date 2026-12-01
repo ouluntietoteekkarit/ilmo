@@ -114,7 +114,7 @@ class _Controller(FormController):
         # ---- LOPPUTIEDOT ----
         s += "\nMaksuohjeet:\n"
         s += "Saaja: Oulun Tietoteekkarit ry\n"
-        s += "Tilinumero: FI03 4744 3020 0116 87\n"
+        s += "Tilinumero: FI11 7997 7997 9204 70 (Holvi)\n"
         s += f"Summa: {kokonaishinta:.2f} €\n"
         s += "Viesti: Oma Nimi + DLC-sitsit\n"
         s += "Eräpäivä: 10.12.2026\n"
