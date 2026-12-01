@@ -116,7 +116,7 @@ class _Controller(FormController):
         s += "Saaja: Oulun Tietoteekkarit ry\n"
         s += "Tilinumero: FI11 7997 7997 9204 70 (Holvi)\n"
         s += f"Summa: {kokonaishinta:.2f} €\n"
-        s += "Viesti: Oma Nimi + DLC-sitsit\n"
+        s += f"Viesti: {recipient.get_firstname()} {recipient.get_lastname()} + DLC-sitsit\n"
         s += "Eräpäivä: 10.12.2026\n"
 
         s += "\n\nJos tulee kysyttävää, ota yhteyttä soteministeri@otit.fi. Älä vastaa tähän sähköpostiin, se ei mene minnekään!"
