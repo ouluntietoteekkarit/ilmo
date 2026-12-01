@@ -103,7 +103,7 @@
 
 {%- block event_info -%}
 
-<h1 class="text-center py-2 my-2">DLC-Sitsit</h1>
+<h1 class="text-center py-2 my-2">DLC-Sitsit VOL.2</h1>
 
 <div class="image-container">
 <img src={{ url_for('static', filename='img/dlc-sitsit.jpg') }} alt="DLC-sitsit">
@@ -111,7 +111,7 @@
 
 <br>
 
-<p><b>Oletko odottanut killan omia sitsejä?</b> Onko viime kerrasta monta vuotta tai kenties kirsikka vielä puhkaisematta? Ei huolta, nimittäin vanhat patut ovat ottaneet homman omille harteilleen ja saaneet siunauksen järjestää vihdoin ja viimein killan omat sitsit.<br><br>
+<p><b>Nautitko viime vuoden DLC-sitseistä — vai jäikö ne kokematta?</b> Ei huolta, sillä vuosi on vierähtänyt ja kaivattu jatko-osa on täällä! Tuomme konseptin takaisin täysin samalla hyväksi todetulla kaavalla kuin viime vuonna.<br><br>
 
 <b>Sitsit ovat DLC teemaiset. </b>Rakenna itsellesi omanlaisesi kokemus ja immersoidu ainutlaatuiseen sitsielämykseen <b>sunnuntaina 13.12. klo 17 Teekkaritalolla.</b><br><br>
 
@@ -179,12 +179,20 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
             raffle_count=0,
             titanic_count=0,
             pukukoodi2_count=0,
+            kamikaze_count=0,
+            poletti_count=0,
+            delivery_count=0,
+            mute_count=0,
             ruusu_count_max=1,
             valkokangas_count_max=1,
             pukukoodi_count_max=1,
             raffle_count_max=5*72,
             titanic_count_max=1,
-            pukukoodi2_count_max=1
+            pukukoodi2_count_max=1,
+            kamikaze_count_max=5,
+            poletti_count_max=20,
+            delivery_count_max=10,
+            mute_count_max=3
         ) %}
 
         {%- for entry in registrations.get_entries() -%}
@@ -195,6 +203,10 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
                 {% if participant.get_raffleDLC() %} {% set ns.raffle_count = ns.raffle_count + participant.get_raffleDLC() %} {% endif %}
                 {% if participant.get_titanicDLC() == "Kyllä" %} {% set ns.titanic_count = ns.titanic_count + 1 %} {% endif %}
                 {% if participant.get_pukukoodi2DLC() == "Kyllä" %} {% set ns.pukukoodi2_count = ns.pukukoodi2_count + 1 %} {% endif %}
+                {% if participant.get_kamikazeDLC() == "Kyllä" %} {% set ns.kamikaze_count = ns.kamikaze_count + 1 %} {% endif %}
+                {% if participant.get_polettiDLC() == "Kyllä" %} {% set ns.poletti_count = ns.poletti_count + 1 %} {% endif %}
+                {% if participant.get_deliveryDLC() == "Kyllä" %} {% set ns.delivery_count = ns.delivery_count + 1 %} {% endif %}
+                {% if participant.get_muteDLC() == "Kyllä" %} {% set ns.mute_count = ns.mute_count + 1 %} {% endif %}
             {%- endfor -%}
         {%- endfor -%}
 
@@ -332,6 +344,106 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
             {{ macros.form_field(form.siipiDLC) }}
             <span class="dlc-price">0€</span>
             <span class="dlc-description">Ilmoita, jos haluat siipiä (ilmainen lisäosa, tarvitaan vain syöjien määrä).</span>
+        </div>
+
+        <hr>
+
+        {# Sides-DLC #}
+        <h2>Wing Sides Pack:</h2>
+        <div class="dlc-item">
+            {{ macros.form_field(form.sidesDLC) }}
+            <span class="dlc-price">2€</span>
+            <span class="dlc-description">Sipsit ja lisukkeet siipien kylkeen.</span>
+        </div>
+
+        <hr>
+
+        {# Kamikaze-DLC #}
+        <h2>Kamikaze Wing Challenge:</h2>
+        <blockquote>"What doesn't kill you makes you stronger... maybe."</blockquote>
+        {% if ns.kamikaze_count >= ns.kamikaze_count_max %}
+            <div class="dlc-item">
+                <p>DLC on loppuunmyyty.</p>
+                {% set _ = form.kamikazeDLC.process_data("Ei") %}
+                {{ form.kamikazeDLC(hidden=true) }}
+            </div>
+        {% else %}
+            <div class="dlc-item">
+                {{ macros.form_field(form.kamikazeDLC) }}
+                <span class="dlc-price">5€</span>
+                <span class="dlc-description">Siipiweikkojen Kamikaze-siipikastikehaaste vain rohkeimmille.</span>
+            </div>
+        {% endif %}
+        <p> Jäljellä: {{ns.kamikaze_count_max - ns.kamikaze_count}} kpl </p>
+
+        <hr>
+
+        {# Lisäpoletti-DLC #}
+        <h2>Pay-to-Sing (Lisäpoletti):</h2>
+        <blockquote>"Pay to win, baby!"</blockquote>
+        {% if ns.poletti_count >= ns.poletti_count_max %}
+            <div class="dlc-item">
+                <p>DLC on loppuunmyyty.</p>
+                {% set _ = form.polettiDLC.process_data("Ei") %}
+                {{ form.polettiDLC(hidden=true) }}
+            </div>
+        {% else %}
+            <div class="dlc-item">
+                {{ macros.form_field(form.polettiDLC) }}
+                <span class="dlc-price">3€</span>
+                <span class="dlc-description">+1 lisäpoletti laulutoiveisiin.</span>
+            </div>
+        {% endif %}
+        <p> Jäljellä: {{ns.poletti_count_max - ns.poletti_count}} kpl </p>
+
+        <hr>
+
+        {# First Class Delivery -DLC #}
+        <h2>First Class Delivery:</h2>
+        <blockquote>"Don't wait in line like a peasant."</blockquote>
+        {% if ns.delivery_count >= ns.delivery_count_max %}
+            <div class="dlc-item">
+                <p>DLC on loppuunmyyty.</p>
+                {% set _ = form.deliveryDLC.process_data("Ei") %}
+                {{ form.deliveryDLC(hidden=true) }}
+            </div>
+        {% else %}
+            <div class="dlc-item">
+                {{ macros.form_field(form.deliveryDLC) }}
+                <span class="dlc-price">7€</span>
+                <span class="dlc-description">Saat siivet ja lisukkeen tarjoiltuna paikallesi ennen muita.</span>
+            </div>
+        {% endif %}
+        <p> Jäljellä: {{ns.delivery_count_max - ns.delivery_count}} kpl </p>
+
+        <hr>
+
+        {# Mute Button / Skip Cutscene -DLC #}
+        <h2>Mute Button / Skip Cutscene:</h2>
+        <blockquote>"Press X to skip cutscene."</blockquote>
+        {% if ns.mute_count >= ns.mute_count_max %}
+            <div class="dlc-item">
+                <p>DLC on loppuunmyyty.</p>
+                {% set _ = form.muteDLC.process_data("Ei") %}
+                {{ form.muteDLC(hidden=true) }}
+            </div>
+        {% else %}
+            <div class="dlc-item">
+                {{ macros.form_field(form.muteDLC) }}
+                <span class="dlc-price">3€</span>
+                <span class="dlc-description">Kerran illassa käytettävä oikeus keskeyttää liian pitkäksi venyvä puheenvuoro (esim. hallituksen terveiset) tai ohittaa tietty laulu suoraan aplodeihin.</span>
+            </div>
+        {% endif %}
+        <p> Jäljellä: {{ns.mute_count_max - ns.mute_count}} kpl </p>
+
+        <hr>
+
+        {# Narikka-DLC #}
+        <h2>Inventory Slot (Narikka):</h2>
+        <div class="dlc-item">
+            {{ macros.form_field(form.narikkaDLC) }}
+            <span class="dlc-price">0.25€</span>
+            <span class="dlc-description">Avaa pääsy Teekkaritalon naulakkoon takkisi säilytystä varten. Ilman tätä lisäosaa varusteet kulkevat mukanasi pöydässä.</span>
         </div>
 
     </div>
