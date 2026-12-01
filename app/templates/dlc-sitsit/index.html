@@ -82,7 +82,7 @@
             transform: rotate(360deg) scale(0.95);
         }
         75% {
-            transform: rotate(540eg) scale(1.25);
+            transform: rotate(540deg) scale(1.25);
         }
         100% {
             transform: rotate(720deg) scale(0.95);
@@ -113,7 +113,7 @@
 
 <p><b>Oletko odottanut killan omia sitsejä?</b> Onko viime kerrasta monta vuotta tai kenties kirsikka vielä puhkaisematta? Ei huolta, nimittäin vanhat patut ovat ottaneet homman omille harteilleen ja saaneet siunauksen järjestää vihdoin ja viimein killan omat sitsit.<br><br>
 
-<b>Sitsit ovat DLC teemaiset. </b>Rakenna itsellesi omanlaisesi kokemus ja immersoidu ainutlaatuiseen sitsielämykseen <b>lauantaina 13.12. Teekkaritalolla.</b><br><br>
+<b>Sitsit ovat DLC teemaiset. </b>Rakenna itsellesi omanlaisesi kokemus ja immersoidu ainutlaatuiseen sitsielämykseen <b>sunnuntaina 13.12. klo 17 Teekkaritalolla.</b><br><br>
 
 <b>Limited Edition DLC -valintoja on tarjolla vain rajallinen määrä, joten kannattaa ostaa nopee.</b><br><br>
 
@@ -182,7 +182,7 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
             ruusu_count_max=1,
             valkokangas_count_max=1,
             pukukoodi_count_max=1,
-            raffle_count_max=5*64,
+            raffle_count_max=5*72,
             titanic_count_max=1,
             pukukoodi2_count_max=1
         ) %}
@@ -268,7 +268,7 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
         {% if ns.raffle_count >= ns.raffle_count_max %}
             <div class="dlc-item">
                 <p>DLC on loppuunmyyty.</p>
-                {% set _ = form.raffleDLC.process_data("Ei") %}
+                {% set _ = form.raffleDLC.process_data(0) %}
                 {{ form.raffleDLC(hidden=true) }}
             </div>
         {% else %}
@@ -323,6 +323,16 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
             </div>
         {% endif %}
         <p> Jäljellä: {{ns.pukukoodi2_count_max - ns.pukukoodi2_count}} kpl </p>
+
+        <hr>
+
+        {# Siipilisäosa #}
+        <h2>Siipilisäosa:</h2>
+        <div class="dlc-item">
+            {{ macros.form_field(form.siipiDLC) }}
+            <span class="dlc-price">0€</span>
+            <span class="dlc-description">Ilmoita, jos haluat siipiä (ilmainen lisäosa, tarvitaan vain syöjien määrä).</span>
+        </div>
 
     </div>
 {% endmacro %}

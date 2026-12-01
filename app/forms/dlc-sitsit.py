@@ -98,6 +98,8 @@ class _Controller(FormController):
         if recipient.get_pukukoodi2DLC() == "Kyllä":
             s += f"• Workhorse Armor Pack – 10 € (Toive: {recipient.get_pukukoodi2()})\n"
             kokonaishinta += 10
+        if recipient.get_siipiDLC() == "Kyllä":
+            s += "• Siipilisäosa – 0 €\n"
 
         # ---- LOPPUTIEDOT ----
         s += "\nMaksuohjeet:\n"
@@ -105,9 +107,9 @@ class _Controller(FormController):
         s += "Tilinumero: FI03 4744 3020 0116 87\n"
         s += f"Summa: {kokonaishinta:.2f} €\n"
         s += "Viesti: Oma Nimi + DLC-sitsit\n"
-        s += "Eräpäivä: 13.12.2025\n"
+        s += "Eräpäivä: 10.12.2026\n"
 
-        s += "\n\nJos tulee kysyttävää, ota yhteyttä joensuu@otit.fi. Älä vastaa tähän sähköpostiin, se ei mene minnekään!"
+        s += "\n\nJos tulee kysyttävää, ota yhteyttä soteministeri@otit.fi. Älä vastaa tähän sähköpostiin, se ei mene minnekään!"
             
         return s
 
@@ -120,63 +122,40 @@ class _Controller(FormController):
     
     def _find_from_entries(self, entries: Iterable[RegistrationModel], form: RegistrationForm) -> Tuple[bool, str]:
         participants = list(form.get_required_participants()) + list(form.get_optional_participants())
-       
-        counts = {
-            "ruusu": 0,
-            "valkokangas": 0,
-            "pukukoodi": 0,
-            "raffle": 0,
-            "titanic": 0,
-            "pukukoodi2": 0
-        }
-        
-        registered_counts = {
-            "ruusu": 0,
-            "valkokangas": 0,
-            "pukukoodi": 0,
-            "raffle": 0,
-            "titanic": 0,
-            "pukukoodi2": 0
+
+        bool_dlc_getters = {
+            "ruusu": lambda p: p.get_ruusuDLC(),
+            "valkokangas": lambda p: p.get_valkokangasDLC(),
+            "pukukoodi": lambda p: p.get_pukukoodiDLC(),
+            "titanic": lambda p: p.get_titanicDLC(),
+            "pukukoodi2": lambda p: p.get_pukukoodi2DLC(),
         }
 
         max_counts = {
             "ruusu": 1,
             "valkokangas": 1,
             "pukukoodi": 1,
-            "raffle": 5 * 64,
+            "raffle": 5 * 72,
             "titanic": 1,
             "pukukoodi2": 1
         }
 
+        counts = {key: 0 for key in max_counts}
+        registered_counts = {key: 0 for key in max_counts}
+
         for p in participants:
-            if p.get_ruusuDLC() == "Kyllä":
-                counts["ruusu"] += 1
-            if p.get_valkokangasDLC() == "Kyllä":
-                counts["valkokangas"] += 1
-            if p.get_pukukoodiDLC() == "Kyllä":
-                counts["pukukoodi"] += 1
-            if p.get_raffleDLC() == "Kyllä":
-                counts["raffle"] += 1
-            if p.get_titanicDLC() == "Kyllä":
-                counts["titanic"] += 1
-            if p.get_pukukoodi2DLC() == "Kyllä":
-                counts["pukukoodi2"] += 1
-            
+            for key, getter in bool_dlc_getters.items():
+                if getter(p) == "Kyllä":
+                    counts[key] += 1
+            counts["raffle"] += int(p.get_raffleDLC() or 0)
+
         for m in entries:
             registered_participants = list(m.get_required_participants()) + list(m.get_optional_participants())
             for p in registered_participants:
-                if p.get_ruusuDLC() == "Kyllä":
-                    registered_counts["ruusu"] += 1
-                if p.get_valkokangasDLC() == "Kyllä":
-                    registered_counts["valkokangas"] += 1
-                if p.get_pukukoodiDLC() == "Kyllä":
-                    registered_counts["pukukoodi"] += 1
-                if p.get_raffleDLC() == "Kyllä":
-                    registered_counts["raffle"] += 1
-                if p.get_titanicDLC() == "Kyllä":
-                    registered_counts["titanic"] += 1
-                if p.get_pukukoodi2DLC() == "Kyllä":
-                    registered_counts["pukukoodi2"] += 1
+                for key, getter in bool_dlc_getters.items():
+                    if getter(p) == "Kyllä":
+                        registered_counts[key] += 1
+                registered_counts["raffle"] += int(p.get_raffleDLC() or 0)
 
         for participant in participants:
             firstname = participant.get_firstname()
@@ -191,31 +170,22 @@ class _Controller(FormController):
                                                p.get_email(), email):
                         return True, '{} {} on jo ilmoittautunut.'.format(firstname, lastname)
 
-        if counts["ruusu"] and registered_counts["ruusu"] >= max_counts["ruusu"]:
-            return True, 'DLC on myyty loppuun'
-        if counts["valkokangas"] and registered_counts["valkokangas"] >= max_counts["valkokangas"]:
-            return True, 'DLC on myyty loppuun'
-        if counts["pukukoodi"] and registered_counts["pukukoodi"] >= max_counts["pukukoodi"]:
-            return True, 'DLC on myyty loppuun'
-        if counts["raffle"] and registered_counts["raffle"] >= max_counts["raffle"]:
-            return True, 'DLC on myyty loppuun'
-        if counts["titanic"] and registered_counts["titanic"] >= max_counts["titanic"]:
-            return True, 'DLC on myyty loppuun'
-        if counts["pukukoodi2"] and registered_counts["pukukoodi2"] >= max_counts["pukukoodi2"]:
-            return True, 'DLC on myyty loppuun'
-                     
+        for key, max_count in max_counts.items():
+            if counts[key] > 0 and registered_counts[key] + counts[key] > max_count:
+                return True, f'DLC ({key}) on myyty loppuun'
+
         return False, ''
 
 _form_name = make_form_name(__file__)
 
 def _get_quotas(registration_start: datetime, registration_end: datetime) -> List[Quota]:
     return [
-        Quota('OTiT',   64,   999,  registration_start, registration_end),
+        Quota('OTiT',   72,   999,  registration_start, registration_end),
     ]
 
 
-_registration_start = datetime(2025, 11, 11, 12, 0, 0)
-_registration_end = datetime(2026, 11, 30, 23, 59, 59)
+_registration_start = datetime(2026, 12, 1, 13, 37, 0)
+_registration_end = datetime(2026, 12, 9, 13, 37, 0)
 _quotas = _get_quotas(_registration_start, _registration_end)
 
 _QuotaEnum = choices_to_enum(_form_name, 'quota', get_quota_choices(_quotas))
@@ -239,6 +209,7 @@ _ValkokangasDLC = choices_to_enum(_form_name, 'valkokangas DLC' , ["Ei", "Kyllä
 _PukukoodiDLC = choices_to_enum(_form_name, 'pukukoodi DLC', ["Ei", "Kyllä"])
 _TitanicDLC = choices_to_enum(_form_name, 'titanic DLC', ["Ei", "Kyllä"])
 _PukukoodiDLC2 = choices_to_enum(_form_name, 'työvoima pukukoodi', ["Ei", "Kyllä"])
+_SiipiDLC = choices_to_enum(_form_name, 'siipi DLC', ["Ei", "Kyllä"])
 
 participant_attributes = [
 
@@ -256,7 +227,7 @@ make_attribute_quota(_QuotaEnum, validators=[InputRequired()]),
     RadioButtonAttribute('miedot', 'Miedot', 'Miedot', _MiedotEnum, 0, **{"choices":_MiedotEnum, "validators":[InputRequired()]}),
     StringAttribute("mietotoive", "Juomatoive", "Juomatoive", 60),
     RadioButtonAttribute('kaadot', 'Kaadot', 'Kaadot', _KaadotEnum, 0, **{"choices":_KaadotEnum, "validators":[InputRequired()]}),
-    RadioButtonAttribute('ruokajuoma', 'Ruokajuoma', 'Ruokajuoma', _RuokajuomaEnum, 0, **{"choices":_JalkiruokaEnum, "validators":[InputRequired()]}),
+    RadioButtonAttribute('ruokajuoma', 'Ruokajuoma', 'Ruokajuoma', _RuokajuomaEnum, 0, **{"choices":_RuokajuomaEnum, "validators":[InputRequired()]}),
     StringAttribute("ruokajuomatoive", "Ruokajuomatoive", "Juomatoive", 60),
     StringAttribute('allergies', 'Erityisruokavaliot tai allergiat', 'Erityisruokavaliot', 200),
     # DLC
@@ -267,7 +238,8 @@ make_attribute_quota(_QuotaEnum, validators=[InputRequired()]),
     RadioButtonAttribute('pukukoodi2DLC', 'Työvoiman pukukoodi -DLC', 'Työvoiman Pukukoodi -DLC', _PukukoodiDLC2, 0, **{"choices":_PukukoodiDLC2, "validators":[InputRequired()]}),
     StringAttribute('pukukoodi2', 'Työvoiman pukukoodi', 'Työvoiman pukukoodi', 200),
     IntAttribute('raffleDLC', 'Raffle-DLC', 'Raffle-DLC', **{"validators":[Optional(), NumberRange(min=0, max=5, message="Max 5")]}),
-    RadioButtonAttribute('titanicDLC', 'Titanikki-DLC', 'Titanikki-DLC', _TitanicDLC, 0, **{"choices":_TitanicDLC, "validators":[InputRequired()]})
+    RadioButtonAttribute('titanicDLC', 'Titanikki-DLC', 'Titanikki-DLC', _TitanicDLC, 0, **{"choices":_TitanicDLC, "validators":[InputRequired()]}),
+    RadioButtonAttribute('siipiDLC', 'Siipilisäosa', 'Siipilisäosa', _SiipiDLC, 0, **{"choices":_SiipiDLC, "validators":[InputRequired()]})
 ]
 
 optional_participant_attributes = []
@@ -280,5 +252,5 @@ other_attributes = [
 _types = make_types(participant_attributes, [], other_attributes, 1, 0, _form_name)
 
 _event = Event('DLC-sitsit', _registration_start, _registration_end, _quotas, _types.asks_name_consent(), hide_title=True)
-_module_info = ModuleInfo(_Controller, False, _form_name, _event, _types)
+_module_info = ModuleInfo(_Controller, True, _form_name, _event, _types)
 
