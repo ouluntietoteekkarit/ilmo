@@ -119,7 +119,7 @@
 
 <b>Laulutoiveet toimivat polettien avulla.</b> Osallistumalla sitseille saat 0 polettia. Pre-order bonuksena: +1 jos ilmoittaudut ensimmäisen 24h aikana. +1 jos käytät vähintään 18€ sitseihin. Eli voit maksimissaan saada 2 polettia.<br><br>
 
-Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevista valinnoista.
+Sitsien osallistusmaksu on <b>8 + n €</b>. Voit kohentaa kokemusta allaolevista valinnoista.
 </p>
 
 {%- endblock -%}
@@ -139,11 +139,54 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
         {% endif %}
     </div>
 
+    {% set ns = namespace(
+        ruusu_count=0,
+        valkokangas_count=0,
+        pukukoodi_count=0,
+        raffle_count=0,
+        titanic_count=0,
+        pukukoodi2_count=0,
+        kamikaze_count=0,
+        poletti_count=0,
+        mute_count=0,
+        siipi_vip_count=0,
+        ruusu_count_max=1,
+        valkokangas_count_max=1,
+        pukukoodi_count_max=1,
+        raffle_count_max=5*72,
+        titanic_count_max=1,
+        pukukoodi2_count_max=1,
+        kamikaze_count_max=5,
+        poletti_count_max=20,
+        mute_count_max=3,
+        siipi_vip_count_max=10
+    ) %}
+
+    {%- for entry in registrations.get_entries() -%}
+        {%- for participant in entry.get_required_participants() -%}
+            {% if participant.get_ruusuDLC() == "Kyllä" %} {% set ns.ruusu_count = ns.ruusu_count + 1 %} {% endif %}
+            {% if participant.get_valkokangasDLC() == "Kyllä" %} {% set ns.valkokangas_count = ns.valkokangas_count + 1 %} {% endif %}
+            {% if participant.get_pukukoodiDLC() == "Kyllä" %} {% set ns.pukukoodi_count = ns.pukukoodi_count + 1 %} {% endif %}
+            {% if participant.get_raffleDLC() %} {% set ns.raffle_count = ns.raffle_count + participant.get_raffleDLC() %} {% endif %}
+            {% if participant.get_titanicDLC() == "Kyllä" %} {% set ns.titanic_count = ns.titanic_count + 1 %} {% endif %}
+            {% if participant.get_pukukoodi2DLC() == "Kyllä" %} {% set ns.pukukoodi2_count = ns.pukukoodi2_count + 1 %} {% endif %}
+            {% if participant.get_kamikazeDLC() == "Kyllä" %} {% set ns.kamikaze_count = ns.kamikaze_count + 1 %} {% endif %}
+            {% if participant.get_polettiDLC() == "Kyllä" %} {% set ns.poletti_count = ns.poletti_count + 1 %} {% endif %}
+            {% if participant.get_muteDLC() == "Kyllä" %} {% set ns.mute_count = ns.mute_count + 1 %} {% endif %}
+            {% if participant.get_ruoka() == "Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€" %} {% set ns.siipi_vip_count = ns.siipi_vip_count + 1 %} {% endif %}
+        {%- endfor -%}
+    {%- endfor -%}
+
     <div class="sub-section">
       <h2>Gourmet Expansion Pack: </h2>
       <p> Lisää eläämää peliisi! Avaa täysin uusi makumaailma: </p>
       <blockquote>"Syö, tai kuole nälkään" - kriitikot 10/10</blockquote>
       {{ macros.form_field(form.ruoka) }}
+      {% if ns.siipi_vip_count >= ns.siipi_vip_count_max %}
+          <p><b>Siipi VIP on loppuunmyyty.</b></p>
+      {% else %}
+          <p>Siipi VIP jäljellä: {{ ns.siipi_vip_count_max - ns.siipi_vip_count }} kpl (siivet + lisukkeet tarjoiltuna paikallesi ennen muita)</p>
+      {% endif %}
       <hr>
       {{ macros.form_field(form.jalkiruoka) }}
       <hr>
@@ -167,48 +210,17 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
       <h2>Sitsit OST: </h2>
       <blockquote>"Niin hyvää musiikkia, että tekee mieli laulaa mukana" - Ilkka Vainio 6/7</blockquote>
       {{ macros.form_field(form.lasy) }}
+      <hr>
+      <h2>Inventory Slot (Narikka): </h2>
+      <div class="dlc-item">
+          {{ macros.form_field(form.narikkaDLC) }}
+          <span class="dlc-price">0.25€</span>
+          <span class="dlc-description">Avaa pääsy Teekkaritalon naulakkoon takkisi säilytystä varten. Ilman tätä lisäosaa varusteet kulkevat mukanasi pöydässä.</span>
+      </div>
     </div>
 
     <div class="sub-section">
         <h2>Limited Edition Valinnat: </h2>
-
-        {% set ns = namespace(
-            ruusu_count=0,
-            valkokangas_count=0,
-            pukukoodi_count=0,
-            raffle_count=0,
-            titanic_count=0,
-            pukukoodi2_count=0,
-            kamikaze_count=0,
-            poletti_count=0,
-            delivery_count=0,
-            mute_count=0,
-            ruusu_count_max=1,
-            valkokangas_count_max=1,
-            pukukoodi_count_max=1,
-            raffle_count_max=5*72,
-            titanic_count_max=1,
-            pukukoodi2_count_max=1,
-            kamikaze_count_max=5,
-            poletti_count_max=20,
-            delivery_count_max=10,
-            mute_count_max=3
-        ) %}
-
-        {%- for entry in registrations.get_entries() -%}
-            {%- for participant in entry.get_required_participants() -%}
-                {% if participant.get_ruusuDLC() == "Kyllä" %} {% set ns.ruusu_count = ns.ruusu_count + 1 %} {% endif %}
-                {% if participant.get_valkokangasDLC() == "Kyllä" %} {% set ns.valkokangas_count = ns.valkokangas_count + 1 %} {% endif %}
-                {% if participant.get_pukukoodiDLC() == "Kyllä" %} {% set ns.pukukoodi_count = ns.pukukoodi_count + 1 %} {% endif %}
-                {% if participant.get_raffleDLC() %} {% set ns.raffle_count = ns.raffle_count + participant.get_raffleDLC() %} {% endif %}
-                {% if participant.get_titanicDLC() == "Kyllä" %} {% set ns.titanic_count = ns.titanic_count + 1 %} {% endif %}
-                {% if participant.get_pukukoodi2DLC() == "Kyllä" %} {% set ns.pukukoodi2_count = ns.pukukoodi2_count + 1 %} {% endif %}
-                {% if participant.get_kamikazeDLC() == "Kyllä" %} {% set ns.kamikaze_count = ns.kamikaze_count + 1 %} {% endif %}
-                {% if participant.get_polettiDLC() == "Kyllä" %} {% set ns.poletti_count = ns.poletti_count + 1 %} {% endif %}
-                {% if participant.get_deliveryDLC() == "Kyllä" %} {% set ns.delivery_count = ns.delivery_count + 1 %} {% endif %}
-                {% if participant.get_muteDLC() == "Kyllä" %} {% set ns.mute_count = ns.mute_count + 1 %} {% endif %}
-            {%- endfor -%}
-        {%- endfor -%}
 
         <hr>
 
@@ -338,26 +350,6 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
 
         <hr>
 
-        {# Siipilisäosa #}
-        <h2>Siipilisäosa:</h2>
-        <div class="dlc-item">
-            {{ macros.form_field(form.siipiDLC) }}
-            <span class="dlc-price">0€</span>
-            <span class="dlc-description">Ilmoita, jos haluat siipiä (ilmainen lisäosa, tarvitaan vain syöjien määrä).</span>
-        </div>
-
-        <hr>
-
-        {# Sides-DLC #}
-        <h2>Wing Sides Pack:</h2>
-        <div class="dlc-item">
-            {{ macros.form_field(form.sidesDLC) }}
-            <span class="dlc-price">2€</span>
-            <span class="dlc-description">Sipsit ja lisukkeet siipien kylkeen.</span>
-        </div>
-
-        <hr>
-
         {# Kamikaze-DLC #}
         <h2>Kamikaze Wing Challenge:</h2>
         <blockquote>"What doesn't kill you makes you stronger... maybe."</blockquote>
@@ -398,26 +390,6 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
 
         <hr>
 
-        {# First Class Delivery -DLC #}
-        <h2>First Class Delivery:</h2>
-        <blockquote>"Don't wait in line like a peasant."</blockquote>
-        {% if ns.delivery_count >= ns.delivery_count_max %}
-            <div class="dlc-item">
-                <p>DLC on loppuunmyyty.</p>
-                {% set _ = form.deliveryDLC.process_data("Ei") %}
-                {{ form.deliveryDLC(hidden=true) }}
-            </div>
-        {% else %}
-            <div class="dlc-item">
-                {{ macros.form_field(form.deliveryDLC) }}
-                <span class="dlc-price">7€</span>
-                <span class="dlc-description">Saat siivet ja lisukkeen tarjoiltuna paikallesi ennen muita.</span>
-            </div>
-        {% endif %}
-        <p> Jäljellä: {{ns.delivery_count_max - ns.delivery_count}} kpl </p>
-
-        <hr>
-
         {# Mute Button / Skip Cutscene -DLC #}
         <h2>Mute Button / Skip Cutscene:</h2>
         <blockquote>"Press X to skip cutscene."</blockquote>
@@ -435,16 +407,6 @@ Sitsien osallistusmaksu on <b>10 + n €</b>. Voit kohentaa kokemusta allaolevis
             </div>
         {% endif %}
         <p> Jäljellä: {{ns.mute_count_max - ns.mute_count}} kpl </p>
-
-        <hr>
-
-        {# Narikka-DLC #}
-        <h2>Inventory Slot (Narikka):</h2>
-        <div class="dlc-item">
-            {{ macros.form_field(form.narikkaDLC) }}
-            <span class="dlc-price">0.25€</span>
-            <span class="dlc-description">Avaa pääsy Teekkaritalon naulakkoon takkisi säilytystä varten. Ilman tätä lisäosaa varusteet kulkevat mukanasi pöydässä.</span>
-        </div>
 
     </div>
 {% endmacro %}

@@ -35,7 +35,7 @@ class _Controller(FormController):
             s += "\nOlet varasijalla. Jos paikkoja vapautuu, niin sinuun voidaan olla yhteydessä. Säilytä maksutiedot varalta."
 
         s += "\n\nTilauksesi yhteenveto:\n"
-        kokonaishinta = 10.0
+        kokonaishinta = 8.0
 
         s += f"Seuratoive: {recipient.get_poytaseura()}\n"
         
@@ -98,20 +98,12 @@ class _Controller(FormController):
         if recipient.get_pukukoodi2DLC() == "Kyllä":
             s += f"• Workhorse Armor Pack – 10 € (Toive: {recipient.get_pukukoodi2()})\n"
             kokonaishinta += 10
-        if recipient.get_siipiDLC() == "Kyllä":
-            s += "• Siipilisäosa – 0 €\n"
         if recipient.get_kamikazeDLC() == "Kyllä":
             s += "• Kamikaze Wing Challenge – 5 €\n"
             kokonaishinta += 5
         if recipient.get_polettiDLC() == "Kyllä":
             s += "• Pay-to-Sing (Lisäpoletti) – 3 €\n"
             kokonaishinta += 3
-        if recipient.get_sidesDLC() == "Kyllä":
-            s += "• Wing Sides Pack – 2 €\n"
-            kokonaishinta += 2
-        if recipient.get_deliveryDLC() == "Kyllä":
-            s += "• First Class Delivery – 7 €\n"
-            kokonaishinta += 7
         if recipient.get_muteDLC() == "Kyllä":
             s += "• Mute Button / Skip Cutscene – 3 €\n"
             kokonaishinta += 3
@@ -141,6 +133,8 @@ class _Controller(FormController):
     def _find_from_entries(self, entries: Iterable[RegistrationModel], form: RegistrationForm) -> Tuple[bool, str]:
         participants = list(form.get_required_participants()) + list(form.get_optional_participants())
 
+        siipi_vip_choice = "Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€"
+
         bool_dlc_getters = {
             "ruusu": lambda p: p.get_ruusuDLC(),
             "valkokangas": lambda p: p.get_valkokangasDLC(),
@@ -149,7 +143,6 @@ class _Controller(FormController):
             "pukukoodi2": lambda p: p.get_pukukoodi2DLC(),
             "kamikaze": lambda p: p.get_kamikazeDLC(),
             "poletti": lambda p: p.get_polettiDLC(),
-            "delivery": lambda p: p.get_deliveryDLC(),
             "mute": lambda p: p.get_muteDLC(),
         }
 
@@ -162,8 +155,8 @@ class _Controller(FormController):
             "pukukoodi2": 1,
             "kamikaze": 5,
             "poletti": 20,
-            "delivery": 10,
             "mute": 3,
+            "siipi_vip": 10,
         }
 
         counts = {key: 0 for key in max_counts}
@@ -174,6 +167,8 @@ class _Controller(FormController):
                 if getter(p) == "Kyllä":
                     counts[key] += 1
             counts["raffle"] += int(p.get_raffleDLC() or 0)
+            if p.get_ruoka() == siipi_vip_choice:
+                counts["siipi_vip"] += 1
 
         for m in entries:
             registered_participants = list(m.get_required_participants()) + list(m.get_optional_participants())
@@ -182,6 +177,8 @@ class _Controller(FormController):
                     if getter(p) == "Kyllä":
                         registered_counts[key] += 1
                 registered_counts["raffle"] += int(p.get_raffleDLC() or 0)
+                if p.get_ruoka() == siipi_vip_choice:
+                    registered_counts["siipi_vip"] += 1
 
         for participant in participants:
             firstname = participant.get_firstname()
@@ -219,7 +216,12 @@ _QuotaEnum = choices_to_enum(_form_name, 'quota', get_quota_choices(_quotas))
 """
 Tarjoilut valinnat
 """
-_RuokaEnum = choices_to_enum(_form_name, 'ruoka', ["N/A 0.00€", "Roiskeläppä 2.00€"])
+_RuokaEnum = choices_to_enum(_form_name, 'ruoka', [
+    "Ei siipiä 0.00€",
+    "Siivet 0.00€",
+    "Siipi Gourmet (siivet + lisukkeet) 2.00€",
+    "Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€",
+])
 _JalkiruokaEnum = choices_to_enum(_form_name, 'jälkiruoka', ["Kahvi + maito 0.00€", "Pulla kahvit 0.50€"])
 _LasyEnum = choices_to_enum(_form_name, 'läsy', ["N/A 0.00€", "Läsy 0.50€"])
 _MiedotEnum = choices_to_enum(_form_name, 'miedot', ["N/A 0.00€", "Perus sitsijuoma 3.00€"])
@@ -235,11 +237,8 @@ _ValkokangasDLC = choices_to_enum(_form_name, 'valkokangas DLC' , ["Ei", "Kyllä
 _PukukoodiDLC = choices_to_enum(_form_name, 'pukukoodi DLC', ["Ei", "Kyllä"])
 _TitanicDLC = choices_to_enum(_form_name, 'titanic DLC', ["Ei", "Kyllä"])
 _PukukoodiDLC2 = choices_to_enum(_form_name, 'työvoima pukukoodi', ["Ei", "Kyllä"])
-_SiipiDLC = choices_to_enum(_form_name, 'siipi DLC', ["Ei", "Kyllä"])
 _KamikazeDLC = choices_to_enum(_form_name, 'kamikaze DLC', ["Ei", "Kyllä"])
 _PolettiDLC = choices_to_enum(_form_name, 'poletti DLC', ["Ei", "Kyllä"])
-_SidesDLC = choices_to_enum(_form_name, 'sides DLC', ["Ei", "Kyllä"])
-_DeliveryDLC = choices_to_enum(_form_name, 'delivery DLC', ["Ei", "Kyllä"])
 _MuteDLC = choices_to_enum(_form_name, 'mute DLC', ["Ei", "Kyllä"])
 _NarikkaDLC = choices_to_enum(_form_name, 'narikka DLC', ["Ei", "Kyllä"])
 
@@ -271,11 +270,8 @@ make_attribute_quota(_QuotaEnum, validators=[InputRequired()]),
     StringAttribute('pukukoodi2', 'Työvoiman pukukoodi', 'Työvoiman pukukoodi', 200),
     IntAttribute('raffleDLC', 'Raffle-DLC', 'Raffle-DLC', **{"validators":[Optional(), NumberRange(min=0, max=5, message="Max 5")]}),
     RadioButtonAttribute('titanicDLC', 'Titanikki-DLC', 'Titanikki-DLC', _TitanicDLC, 0, **{"choices":_TitanicDLC, "validators":[InputRequired()]}),
-    RadioButtonAttribute('siipiDLC', 'Siipilisäosa', 'Siipilisäosa', _SiipiDLC, 0, **{"choices":_SiipiDLC, "validators":[InputRequired()]}),
     RadioButtonAttribute('kamikazeDLC', 'Kamikaze Wing Challenge', 'Kamikaze-DLC', _KamikazeDLC, 0, **{"choices":_KamikazeDLC, "validators":[InputRequired()]}),
     RadioButtonAttribute('polettiDLC', 'Pay-to-Sing (Lisäpoletti)', 'Lisäpoletti-DLC', _PolettiDLC, 0, **{"choices":_PolettiDLC, "validators":[InputRequired()]}),
-    RadioButtonAttribute('sidesDLC', 'Wing Sides Pack', 'Sides-DLC', _SidesDLC, 0, **{"choices":_SidesDLC, "validators":[InputRequired()]}),
-    RadioButtonAttribute('deliveryDLC', 'First Class Delivery', 'Delivery-DLC', _DeliveryDLC, 0, **{"choices":_DeliveryDLC, "validators":[InputRequired()]}),
     RadioButtonAttribute('muteDLC', 'Mute Button / Skip Cutscene', 'Mute-DLC', _MuteDLC, 0, **{"choices":_MuteDLC, "validators":[InputRequired()]}),
     RadioButtonAttribute('narikkaDLC', 'Inventory Slot (Narikka)', 'Narikka-DLC', _NarikkaDLC, 0, **{"choices":_NarikkaDLC, "validators":[InputRequired()]})
 ]
