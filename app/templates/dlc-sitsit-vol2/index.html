@@ -414,10 +414,70 @@ Sitsien osallistusmaksu on <b>8 + n €</b>. Voit kohentaa kokemusta allaolevist
 {%- block registration_form -%}
     {%- call macros.registration_form_routine(form) -%}
     {{ participant_form(form.required_participants[0]) }}
+    <div class="sub-section" id="price-summary">
+        <h4>Tilauksen kokonaishinta: <span id="total-price">{{ "%.2f"|format(base_price) }} €</span></h4>
+    </div>
     <div class ="sub-section">
         {{ macros.form_field(form.get_other_attributes().show_name_consent) }}
         {{ macros.form_field(form.get_other_attributes().privacy_consent) }}
         {{ macros.form_field(form.get_other_attributes().binding_registration_consent) }}
     </div>
     {%- endcall -%}
+{%- endblock -%}
+
+{%- block extra_js -%}
+<script type="text/javascript">
+(function () {
+    const BASE_PRICE = {{ base_price|tojson }};
+    const DLC_PRICES = {{ dlc_prices|tojson }};
+    const FOOD_FIELDS = ['ruoka', 'jalkiruoka', 'lasy', 'miedot', 'kaadot', 'kahviavec', 'ruokajuoma'];
+
+    function extractPrice(label) {
+        if (!label) return 0;
+        const match = label.match(/(\d+(?:[.,]\d+)?)\s*€/);
+        return match ? parseFloat(match[1].replace(',', '.')) : 0;
+    }
+
+    function updateTotalPrice() {
+        const totalEl = document.getElementById('total-price');
+        if (!totalEl) return;
+
+        let total = Number(BASE_PRICE) || 0;
+
+        FOOD_FIELDS.forEach(function (field) {
+            const checked = document.querySelector('input[name$="-' + field + '"]:checked');
+            if (checked) {
+                total += extractPrice(checked.value);
+            }
+        });
+
+        Object.keys(DLC_PRICES).forEach(function (field) {
+            const price = Number(DLC_PRICES[field]) || 0;
+            if (field === 'raffleDLC') {
+                const input = document.querySelector('input[name$="-raffleDLC"]');
+                if (input) {
+                    const raw = parseInt(input.value, 10);
+                    const count = isNaN(raw) ? 0 : Math.min(5, Math.max(0, raw));
+                    total += count * price;
+                }
+            } else {
+                const checked = document.querySelector('input[name$="-' + field + '"]:checked');
+                if (checked && checked.value === 'Kyllä') {
+                    total += price;
+                }
+            }
+        });
+
+        totalEl.textContent = total.toFixed(2) + ' €';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('form');
+        if (!form) return;
+        form.addEventListener('change', updateTotalPrice);
+        form.addEventListener('input', updateTotalPrice);
+        updateTotalPrice();
+    });
+})();
+</script>
 {%- endblock -%}

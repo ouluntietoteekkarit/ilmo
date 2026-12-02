@@ -5,7 +5,7 @@ import os
 from abc import ABC, abstractmethod
 from datetime import datetime
 from flask import send_from_directory, abort, render_template, flash
-from typing import Any, Type, TYPE_CHECKING, Iterable, Tuple, Dict, Collection, Optional
+from typing import Any, Type, TYPE_CHECKING, Iterable, Tuple, Dict, Collection, Optional, List, Callable, Sequence
 from app import db
 from app.sqlite_to_csv import export_to_csv
 from app.email import send_email, EmailRecipient
@@ -83,7 +83,22 @@ class FormController(ABC):
         entries = self._fetch_registration_info(event_quotas)
         form_name = self._module_info.get_form_name()
         include_reserve_column = any(q.get_reserve_quota() > 0 for q in event_quotas.values())
-        return _export_to_csv(form_name, self._context.get_data_table_info(), entries, include_reserve_column)
+        extra_headers = self._get_extra_csv_headers()
+        extra_row_fn = self._get_extra_csv_row if extra_headers else None
+        return _export_to_csv(
+            form_name,
+            self._context.get_data_table_info(),
+            entries,
+            include_reserve_column,
+            extra_headers,
+            extra_row_fn,
+        )
+
+    def _get_extra_csv_headers(self) -> List[str]:
+        return []
+
+    def _get_extra_csv_row(self, entry: RegistrationModel) -> List[str]:
+        return []
 
     def _get_quota_copy(self) -> Dict[str, Quota]:
         return copy.deepcopy(self._context.get_event().get_quotas())
@@ -537,12 +552,21 @@ class DataTableInfo:
 def _export_to_csv(form_name: str,
                    table_info: DataTableInfo,
                    entries: Collection[RegistrationModel],
-                   include_reserve_column: bool = False) -> Any:
+                   include_reserve_column: bool = False,
+                   extra_headers: Optional[Sequence[str]] = None,
+                   extra_row_fn: Optional[Callable[[RegistrationModel], Sequence[str]]] = None) -> Any:
     """
     A method to export and send out the event's registration data as a CSV file
     """
     os.system('mkdir csv')
-    csv_path = export_to_csv(form_name, table_info, entries, include_reserve_column)
+    csv_path = export_to_csv(
+        form_name,
+        table_info,
+        entries,
+        include_reserve_column,
+        extra_headers,
+        extra_row_fn,
+    )
     (folder, file) = os.path.split(csv_path)
     try:
         return send_from_directory(directory=folder, path=file, as_attachment=True)

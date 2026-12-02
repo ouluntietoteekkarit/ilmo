@@ -25,7 +25,65 @@ def get_module_info() -> ModuleInfo:
     return _module_info
 # P U B L I C   M O D U L E   I N T E R F A C E   E N D
 
+_BASE_PRICE = 8.0
+_DLC_PRICES: Dict[str, float] = {
+    'ruusuDLC': 50.0,
+    'valkokangasDLC': 10.0,
+    'pukukoodiDLC': 20.0,
+    'raffleDLC': 1.0,
+    'titanicDLC': 50.0,
+    'pukukoodi2DLC': 10.0,
+    'kamikazeDLC': 5.0,
+    'polettiDLC': 3.0,
+    'muteDLC': 3.0,
+    'narikkaDLC': 0.25,
+}
+
+
 class _Controller(FormController):
+
+    def _render_index_view(self, registrations, form: RegistrationForm, nowtime, **extra_template_args) -> Any:
+        return super()._render_index_view(
+            registrations,
+            form,
+            nowtime,
+            base_price=_BASE_PRICE,
+            dlc_prices=_DLC_PRICES,
+            **extra_template_args,
+        )
+
+    def _get_extra_csv_headers(self) -> List[str]:
+        return ["Kokonaishinta (€)"]
+
+    def _get_extra_csv_row(self, entry: RegistrationModel) -> List[str]:
+        participants = entry.get_required_participants()
+        if not participants:
+            return ["0.00"]
+        return [f"{self._calculate_total_price(participants[0]):.2f}"]
+
+    def _calculate_total_price(self, recipient: BaseParticipant) -> float:
+        total = _BASE_PRICE
+        for getter in (
+            recipient.get_ruoka,
+            recipient.get_jalkiruoka,
+            recipient.get_lasy,
+            recipient.get_miedot,
+            recipient.get_kaadot,
+            recipient.get_kahviavec,
+            recipient.get_ruokajuoma,
+        ):
+            val = getter()
+            if val:
+                total += self._extract_price(val)
+
+        for field, price in _DLC_PRICES.items():
+            if field == 'raffleDLC':
+                raffle_count = recipient.get_raffleDLC() or 0
+                total += raffle_count * price
+            elif getattr(recipient, f"get_{field}")() == "Kyllä":
+                total += price
+
+        return total
 
     def _get_email_msg(self, recipient: BaseParticipant, model: RegistrationModel, reserve: bool) -> str:
 
@@ -35,7 +93,7 @@ class _Controller(FormController):
             s += "\nOlet varasijalla. Jos paikkoja vapautuu, niin sinuun voidaan olla yhteydessä. Säilytä maksutiedot varalta."
 
         s += "\n\nTilauksesi yhteenveto:\n"
-        kokonaishinta = 8.0
+        kokonaishinta = self._calculate_total_price(recipient)
 
         s += f"Seuratoive: {recipient.get_poytaseura()}\n"
         
@@ -45,71 +103,54 @@ class _Controller(FormController):
         ruokavalinta = recipient.get_ruoka()
         if ruokavalinta:
             s += f"• Ruoka: {ruokavalinta}, Allergiat: {recipient.get_allergies()}\n"
-            kokonaishinta += self._extract_price(ruokavalinta)
 
         jalkiruoka = recipient.get_jalkiruoka()
         if jalkiruoka:
             s += f"• Jälkiruoka: {jalkiruoka}\n"
-            kokonaishinta += self._extract_price(jalkiruoka)
 
         lasy = recipient.get_lasy()
         if lasy:
             s += f"• Läsy: {lasy}\n"
-            kokonaishinta += self._extract_price(lasy)
 
         miedot = recipient.get_miedot()
         if miedot:
             s += f"• Miedot: {miedot}, Toive: {recipient.get_mietotoive()}\n"
-            kokonaishinta += self._extract_price(miedot)
 
         kaadot = recipient.get_kaadot()
         if kaadot:
             s += f"• Kaadot: {kaadot}\n"
-            kokonaishinta += self._extract_price(kaadot)
 
         kahviavec = recipient.get_kahviavec()
         if kahviavec:
             s += f"• Kahviavec: {kahviavec}\n"
-            kokonaishinta += self._extract_price(kahviavec)
 
         ruokajuoma = recipient.get_ruokajuoma()
         if ruokajuoma:
             s += f"• Ruokajuoma: {ruokajuoma}, Toive: {recipient.get_ruokajuomatoive()}\n"
-            kokonaishinta += self._extract_price(ruokajuoma)
 
         # ---- DLC-LISÄT ----
         s += "\nOstetut DLC:t:\n"
 
         if recipient.get_ruusuDLC() == "Kyllä":
             s += "• Vessel of Ruusu – 50 €\n"
-            kokonaishinta += 50
         if recipient.get_valkokangasDLC() == "Kyllä":
             s += "• Screen of Wonders – 10 €\n"
-            kokonaishinta += 10
         if recipient.get_pukukoodiDLC() == "Kyllä":
             s += f"• Sitsi Armor Pack – 20 € (Toive: {recipient.get_pukukoodi()})\n"
-            kokonaishinta += 20
         if recipient.get_raffleDLC():
             s += f"• Loot Box – {recipient.get_raffleDLC()} x 1€\n"
-            kokonaishinta += recipient.get_raffleDLC()
         if recipient.get_titanicDLC() == "Kyllä":
             s += "• Ultimate Thirst Edition – 50 €\n"
-            kokonaishinta += 50
         if recipient.get_pukukoodi2DLC() == "Kyllä":
             s += f"• Workhorse Armor Pack – 10 € (Toive: {recipient.get_pukukoodi2()})\n"
-            kokonaishinta += 10
         if recipient.get_kamikazeDLC() == "Kyllä":
             s += "• Kamikaze Wing Challenge – 5 €\n"
-            kokonaishinta += 5
         if recipient.get_polettiDLC() == "Kyllä":
             s += "• Pay-to-Sing (Lisäpoletti) – 3 €\n"
-            kokonaishinta += 3
         if recipient.get_muteDLC() == "Kyllä":
             s += "• Mute Button / Skip Cutscene – 3 €\n"
-            kokonaishinta += 3
         if recipient.get_narikkaDLC() == "Kyllä":
             s += "• Inventory Slot (Narikka) – 0.25 €\n"
-            kokonaishinta += 0.25
 
         # ---- LOPPUTIEDOT ----
         s += "\nMaksuohjeet:\n"
