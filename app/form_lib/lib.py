@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from enum import Enum
-from typing import List, Union, Callable, Any, Type, Dict, Iterable, Iterator, Collection, TypeVar, Generic, Tuple
+from typing import List, Union, Callable, Any, Type, Dict, Iterable, Iterator, Collection, TypeVar, Generic, Tuple, Optional
 
 # MEMO: System and well-known attributes.
 from app.form_lib.quota import Quota
@@ -59,6 +59,7 @@ class BaseRegistration(BaseFormComponent):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._is_in_reserve = False
+        self._reserve_position: Optional[int] = None
 
     def get_other_attributes(self) -> BaseOtherAttributes:
         raise Exception("Not implemented")
@@ -90,6 +91,12 @@ class BaseRegistration(BaseFormComponent):
 
     def set_is_in_reserve(self, value: bool) -> None:
         self._is_in_reserve = value
+
+    def get_reserve_position(self) -> Optional[int]:
+        return self._reserve_position
+
+    def set_reserve_position(self, value: Optional[int]) -> None:
+        self._reserve_position = value
 
 
 class TypeFactory(ABC):

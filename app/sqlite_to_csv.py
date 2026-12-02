@@ -11,17 +11,30 @@ if TYPE_CHECKING:
 
 def export_to_csv(form_name: str,
                   table_info: DataTableInfo,
-                  entries: Collection[RegistrationModel]) -> str:
+                  entries: Collection[RegistrationModel],
+                  include_reserve_column: bool = False) -> str:
 
-    def export_routine(form_name: str, table_info: DataTableInfo, entries: Collection[RegistrationModel]):
+    def export_routine(form_name: str,
+                       table_info: DataTableInfo,
+                       entries: Collection[RegistrationModel],
+                       include_reserve_column: bool):
         file_path = os.path.realpath(os.getcwd() + '/csv/' + form_name + "_data.csv")
         # Export data into CSV file
         print("Exporting data into CSV")
 
         # TODO: Ensure that generators work as intended
         # TODO: Ensure that header and rows are generated correctly
-        header = table_info.make_header_row()
-        rows = [table_info.model_to_row(entry) for entry in entries]
+        header = list(table_info.make_header_row())
+        if include_reserve_column:
+            header.append("Varasija")
+
+        rows = []
+        for entry in entries:
+            row = list(table_info.model_to_row(entry))
+            if include_reserve_column:
+                reserve_pos = entry.get_reserve_position()
+                row.append(str(reserve_pos) if reserve_pos is not None else "")
+            rows.append(row)
 
         with open(file_path, "w", newline='') as csv_file:
             csv_writer = csv.writer(csv_file, delimiter=",")
@@ -32,7 +45,7 @@ def export_to_csv(form_name: str,
         return file_path
 
     try:
-        return export_routine(form_name, table_info, entries)
+        return export_routine(form_name, table_info, entries, include_reserve_column)
     except Error as e:
         print(e)
 

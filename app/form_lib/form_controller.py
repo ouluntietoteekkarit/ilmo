@@ -5,7 +5,7 @@ import os
 from abc import ABC, abstractmethod
 from datetime import datetime
 from flask import send_from_directory, abort, render_template, flash
-from typing import Any, Type, TYPE_CHECKING, Iterable, Tuple, Dict, Collection
+from typing import Any, Type, TYPE_CHECKING, Iterable, Tuple, Dict, Collection, Optional
 from app import db
 from app.sqlite_to_csv import export_to_csv
 from app.email import send_email, EmailRecipient
@@ -82,7 +82,8 @@ class FormController(ABC):
         event_quotas = self._get_quota_copy()
         entries = self._fetch_registration_info(event_quotas)
         form_name = self._module_info.get_form_name()
-        return _export_to_csv(form_name, self._context.get_data_table_info(), entries)
+        include_reserve_column = any(q.get_reserve_quota() > 0 for q in event_quotas.values())
+        return _export_to_csv(form_name, self._context.get_data_table_info(), entries, include_reserve_column)
 
     def _get_quota_copy(self) -> Dict[str, Quota]:
         return copy.deepcopy(self._context.get_event().get_quotas())
@@ -329,17 +330,20 @@ class FormController(ABC):
             quota_limits[quota_name] = event_quotas[quota_name].get_quota()
             
         for entry in entries:
-            entry.set_is_in_reserve(self._calculate_reserve_status_for_entry(entry, event_quotas, quota_limits))
+            reserve, reserve_position = self._calculate_reserve_status_for_entry(entry, event_quotas, quota_limits)
+            entry.set_is_in_reserve(reserve)
+            entry.set_reserve_position(reserve_position)
 
     def _calculate_reserve_status_for_entry(self, \
                                             entry : RegistrationModel, \
                                             event_quotas: Dict[str, Quota], \
-                                            quota_limits: Dict[str, int]):
+                                            quota_limits: Dict[str, int]) -> Tuple[bool, Optional[int]]:
         """
         called from _calculate_reserve_statuses
         """
         
         reserve = False
+        reserve_position: Optional[int] = None
 
         # @NOTE 2023:
         # quota_count : Quota
@@ -352,14 +356,17 @@ class FormController(ABC):
         for quota_count in entry.get_quota_counts():
             quota_name = quota_count.get_name()
 
-            quota_limits[quota_name] -= 1;
+            quota_limits[quota_name] -= 1
 
             if quota_limits[quota_name] < 0:
                 reserve = True
+                pos = -quota_limits[quota_name]
+                if reserve_position is None or pos > reserve_position:
+                    reserve_position = pos
             
             #reserve = reserve or event_quotas[quota_name].get_registrations() >= event_quotas[quota_name].get_quota()
 
-        return reserve
+        return reserve, reserve_position
 
         
     def _calculate_reserve_status(self, entry: RegistrationModel,
@@ -529,12 +536,13 @@ class DataTableInfo:
 
 def _export_to_csv(form_name: str,
                    table_info: DataTableInfo,
-                   entries: Collection[RegistrationModel]) -> Any:
+                   entries: Collection[RegistrationModel],
+                   include_reserve_column: bool = False) -> Any:
     """
     A method to export and send out the event's registration data as a CSV file
     """
     os.system('mkdir csv')
-    csv_path = export_to_csv(form_name, table_info, entries)
+    csv_path = export_to_csv(form_name, table_info, entries, include_reserve_column)
     (folder, file) = os.path.split(csv_path)
     try:
         return send_from_directory(directory=folder, path=file, as_attachment=True)
