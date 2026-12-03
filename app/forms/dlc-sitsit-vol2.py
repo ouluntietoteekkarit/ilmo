@@ -1,4 +1,5 @@
 from datetime import datetime
+import re
 from typing import List, Union
 
 from wtforms.validators import InputRequired, NumberRange, Optional, Email
@@ -157,7 +158,10 @@ class _Controller(FormController):
         s += "Saaja: Oulun Tietoteekkarit ry\n"
         s += "Tilinumero: FI11 7997 7997 9204 70 (Holvi)\n"
         s += f"Summa: {kokonaishinta:.2f} €\n"
-        s += f"Viesti: {recipient.get_firstname()} {recipient.get_lastname()} + DLC-sitsit\n"
+        payment_name = self._sanitize_payment_text(
+            f"{recipient.get_firstname()} {recipient.get_lastname()}"
+        ) or "Osallistuja"
+        s += f"Viesti: {payment_name} + DLC-sitsit\n"
         s += "Eräpäivä: 10.12.2026\n"
 
         s += "\n\nJos tulee kysyttävää, ota yhteyttä soteministeri@otit.fi. Älä vastaa tähän sähköpostiin, se ei mene minnekään!"
@@ -165,9 +169,14 @@ class _Controller(FormController):
         return s
 
     @staticmethod
+    def _sanitize_payment_text(text: str) -> str:
+        """Poistaa pankin viestikenttään sopimattomat erikoismerkit ja emojit."""
+        cleaned = re.sub(r"[^A-Za-zÅÄÖåäöÉéÜü0-9 .,'()\-]", "", text)
+        return " ".join(cleaned.split())
+
+    @staticmethod
     def _extract_price(label: str) -> float:
         """Etsii hinnan merkkijonosta kuten 'Roiskeläppä 2.00€'."""
-        import re
         match = re.search(r"(\d+(?:[.,]\d+)?)\s*€", label)
         return float(match.group(1).replace(',', '.')) if match else 0.0
     
