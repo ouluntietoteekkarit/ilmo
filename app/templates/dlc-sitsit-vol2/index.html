@@ -134,6 +134,9 @@ Sitsien osallistusmaksu on <b>8 + n €</b>. Voit kohentaa kokemusta allaolevist
 
         {% if form.quota.choices|length > 1 %}
             {{ macros.form_field(form.quota) }}
+            <p class="text-warning small mb-0">
+                <b>Huom!</b> OTiT-kiintiö on tarkoitettu vain Oulun Tietoteekkarit ry:n (OTiT) jäsenille. Muut osallistujat valitsevat kiintiön <b>Muut</b>. Väärään kiintiöön ilmoittautuneilta peritään puuttuva summa jälkikäteen.
+            </p>
         {% else %}
             {{ form.quota(hidden=true) }}
         {% endif %}
