@@ -44,6 +44,10 @@ _DLC_PRICES: Dict[str, float] = {
 class _Controller(FormController):
 
     def _render_index_view(self, registrations, form: RegistrationForm, nowtime, **extra_template_args) -> Any:
+        for participant in form.get_required_participants():
+            participant.quota.choices = [
+                choice for choice in participant.quota.choices if choice[0] != 'OTiT'
+            ]
         return super()._render_index_view(
             registrations,
             form,
@@ -253,7 +257,8 @@ _form_name = make_form_name(__file__)
 
 def _get_quotas(registration_start: datetime, registration_end: datetime) -> List[Quota]:
     return [
-        Quota('OTiT',   72,   999,  registration_start, registration_end),
+        Quota('OTiT',   27,   0,    registration_start, registration_end),
+        Quota('DLC',    45,   999,  registration_start, registration_end),
     ]
 
 
