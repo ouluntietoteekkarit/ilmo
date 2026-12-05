@@ -44,16 +44,14 @@ _DLC_PRICES: Dict[str, float] = {
 class _Controller(FormController):
 
     def _render_index_view(self, registrations, form: RegistrationForm, nowtime, **extra_template_args) -> Any:
-        for participant in form.get_required_participants():
-            participant.quota.choices = [
-                choice for choice in participant.quota.choices if choice[0] != 'OTiT'
-            ]
         return super()._render_index_view(
             registrations,
             form,
             nowtime,
             base_price=_BASE_PRICE,
             dlc_prices=_DLC_PRICES,
+            otit_ruoka_choices=_OTIT_RUOKA_CHOICES,
+            muut_ruoka_choices=_MUUT_RUOKA_CHOICES,
             **extra_template_args,
         )
 
@@ -184,10 +182,22 @@ class _Controller(FormController):
         match = re.search(r"(\d+(?:[.,]\d+)?)\s*€", label)
         return float(match.group(1).replace(',', '.')) if match else 0.0
     
+    def _check_form_submit(self, registrations, form: RegistrationForm, event_quotas, nowtime: datetime) -> str:
+        msg = super()._check_form_submit(registrations, form, event_quotas, nowtime)
+        if msg:
+            return msg
+
+        for p in form.get_required_participants():
+            allowed = _MUUT_RUOKA_CHOICES if p.get_quota() == 'Muut' else _OTIT_RUOKA_CHOICES
+            if p.get_ruoka() not in allowed:
+                return 'Valittu ruokavaihtoehto ei vastaa valittua kiintiötä.'
+
+        return ''
+
     def _find_from_entries(self, entries: Iterable[RegistrationModel], form: RegistrationForm) -> Tuple[bool, str]:
         participants = list(form.get_required_participants()) + list(form.get_optional_participants())
 
-        siipi_vip_choice = "Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€"
+        siipi_vip_choices = _SIIPI_VIP_CHOICES
 
         bool_dlc_getters = {
             "ruusu": lambda p: p.get_ruusuDLC(),
@@ -221,7 +231,7 @@ class _Controller(FormController):
                 if getter(p) == "Kyllä":
                     counts[key] += 1
             counts["raffle"] += int(p.get_raffleDLC() or 0)
-            if p.get_ruoka() == siipi_vip_choice:
+            if p.get_ruoka() in siipi_vip_choices:
                 counts["siipi_vip"] += 1
 
         for m in entries:
@@ -231,7 +241,7 @@ class _Controller(FormController):
                     if getter(p) == "Kyllä":
                         registered_counts[key] += 1
                 registered_counts["raffle"] += int(p.get_raffleDLC() or 0)
-                if p.get_ruoka() == siipi_vip_choice:
+                if p.get_ruoka() in siipi_vip_choices:
                     registered_counts["siipi_vip"] += 1
 
         for participant in participants:
@@ -257,8 +267,8 @@ _form_name = make_form_name(__file__)
 
 def _get_quotas(registration_start: datetime, registration_end: datetime) -> List[Quota]:
     return [
-        Quota('OTiT',   27,   0,    registration_start, registration_end),
-        Quota('DLC',    45,   999,  registration_start, registration_end),
+        Quota('OTiT',   48,   10,   registration_start, registration_end),
+        Quota('Muut',   24,   10,   registration_start, registration_end),
     ]
 
 
@@ -271,11 +281,25 @@ _QuotaEnum = choices_to_enum(_form_name, 'quota', get_quota_choices(_quotas))
 """
 Tarjoilut valinnat
 """
-_RuokaEnum = choices_to_enum(_form_name, 'ruoka', [
+_OTIT_RUOKA_CHOICES = [
     "Ei siipiä 0.00€",
     "Siivet 0.00€",
     "Siipi Gourmet (siivet + lisukkeet) 2.00€",
     "Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€",
+]
+_MUUT_RUOKA_CHOICES = [
+    "Ei siipiä 0.00€",
+    "Siivet 3.00€",
+    "Siipi Gourmet (siivet + lisukkeet) 5.00€",
+    "Siipi VIP (siivet + lisukkeet + First Class Delivery) 10.00€",
+]
+_SIIPI_VIP_CHOICES = {
+    "Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€",
+    "Siipi VIP (siivet + lisukkeet + First Class Delivery) 10.00€",
+}
+_RuokaEnum = choices_to_enum(_form_name, 'ruoka', [
+    *_OTIT_RUOKA_CHOICES,
+    *[c for c in _MUUT_RUOKA_CHOICES if c not in _OTIT_RUOKA_CHOICES],
 ])
 _JalkiruokaEnum = choices_to_enum(_form_name, 'jälkiruoka', ["Kahvi + maito 0.00€", "Pulla kahvit 0.50€"])
 _LasyEnum = choices_to_enum(_form_name, 'läsy', ["N/A 0.00€", "Läsy 0.50€"])

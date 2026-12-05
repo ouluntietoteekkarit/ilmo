@@ -173,7 +173,7 @@ Sitsien osallistusmaksu on <b>8 + n €</b>. Voit kohentaa kokemusta allaolevist
             {% if participant.get_kamikazeDLC() == "Kyllä" %} {% set ns.kamikaze_count = ns.kamikaze_count + 1 %} {% endif %}
             {% if participant.get_polettiDLC() == "Kyllä" %} {% set ns.poletti_count = ns.poletti_count + 1 %} {% endif %}
             {% if participant.get_muteDLC() == "Kyllä" %} {% set ns.mute_count = ns.mute_count + 1 %} {% endif %}
-            {% if participant.get_ruoka() == "Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€" %} {% set ns.siipi_vip_count = ns.siipi_vip_count + 1 %} {% endif %}
+            {% if participant.get_ruoka() in ["Siipi VIP (siivet + lisukkeet + First Class Delivery) 7.00€", "Siipi VIP (siivet + lisukkeet + First Class Delivery) 10.00€"] %} {% set ns.siipi_vip_count = ns.siipi_vip_count + 1 %} {% endif %}
         {%- endfor -%}
     {%- endfor -%}
 
@@ -430,7 +430,36 @@ Sitsien osallistusmaksu on <b>8 + n €</b>. Voit kohentaa kokemusta allaolevist
 (function () {
     const BASE_PRICE = {{ base_price|tojson }};
     const DLC_PRICES = {{ dlc_prices|tojson }};
+    const OTIT_RUOKA_CHOICES = {{ otit_ruoka_choices|tojson }};
+    const MUUT_RUOKA_CHOICES = {{ muut_ruoka_choices|tojson }};
     const FOOD_FIELDS = ['ruoka', 'jalkiruoka', 'lasy', 'miedot', 'kaadot', 'kahviavec', 'ruokajuoma'];
+
+    function updateRuokaOptions() {
+        const quotaSelect = document.querySelector('select[name$="-quota"]');
+        const isMuut = quotaSelect && quotaSelect.value === 'Muut';
+        const activeChoices = isMuut ? MUUT_RUOKA_CHOICES : OTIT_RUOKA_CHOICES;
+        const inactiveChoices = isMuut ? OTIT_RUOKA_CHOICES : MUUT_RUOKA_CHOICES;
+
+        const ruokaInputs = Array.from(document.querySelectorAll('input[name$="-ruoka"]'));
+        const checkedInput = ruokaInputs.find(function (input) { return input.checked; });
+
+        if (checkedInput && activeChoices.indexOf(checkedInput.value) === -1) {
+            const idx = inactiveChoices.indexOf(checkedInput.value);
+            const targetValue = (idx >= 0 && idx < activeChoices.length) ? activeChoices[idx] : activeChoices[0];
+            const targetInput = ruokaInputs.find(function (input) { return input.value === targetValue; });
+            if (targetInput) {
+                targetInput.checked = true;
+            }
+        }
+
+        ruokaInputs.forEach(function (input) {
+            const wrapper = input.closest('.form-check');
+            if (!wrapper) return;
+            wrapper.style.display = activeChoices.indexOf(input.value) !== -1 ? '' : 'none';
+        });
+
+        updateTotalPrice();
+    }
 
     function extractPrice(label) {
         if (!label) return 0;
@@ -474,9 +503,13 @@ Sitsien osallistusmaksu on <b>8 + n €</b>. Voit kohentaa kokemusta allaolevist
     document.addEventListener('DOMContentLoaded', function () {
         const form = document.querySelector('form');
         if (!form) return;
+        const quotaSelect = document.querySelector('select[name$="-quota"]');
+        if (quotaSelect) {
+            quotaSelect.addEventListener('change', updateRuokaOptions);
+        }
         form.addEventListener('change', updateTotalPrice);
         form.addEventListener('input', updateTotalPrice);
-        updateTotalPrice();
+        updateRuokaOptions();
     });
 })();
 </script>
