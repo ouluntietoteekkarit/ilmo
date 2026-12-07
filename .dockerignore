@@ -1,0 +1,17 @@
+# Include only the inputs needed to build the runtime image.
+**
+!Dockerfile
+!docker-build.sh
+!requirements.txt
+!config.py
+!wsgi.py
+!routes.conf.sample
+!app/
+!app/**
+**/__pycache__/
+**/*.py[cod]
+**/*.conf
+**/*.db*
+**/*.sqlite*
+**/*.csv
+**/.env*

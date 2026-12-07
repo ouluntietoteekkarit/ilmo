@@ -1,6 +1,38 @@
 # otit_ilmo
 Event registration forms for Oulun Tietoteekkarit ry
 
+## Docker deployment
+
+Use Docker Compose with Linux containers. The app runs as UID/GID `10001:10001`
+with a read-only root filesystem, all Linux capabilities dropped, and bounded
+CPU, memory, process and log usage. SQLite lives in the `ilmo-data` named volume.
+CSV exports use a private, size-limited tmpfs that clears when the container stops.
+
+1. Prepare `auth.conf` in the repository root. Reuse your existing file or
+   generate a Werkzeug password hash with `hash_password.py` in the project's
+   Python environment. For an admin, use a line of the form
+   `USERNAME,PASSWORD_HASH,admin,` (including the trailing comma).
+2. Copy `msmtp.conf.sample` to `msmtp.conf` and configure your SMTP relay with
+   credentials authorized to send as `no-reply@otit.fi`. Both files contain
+   sensitive data. On Linux, grant read access to container GID `10001` while
+   keeping the files private to the owner and that group, for example with
+   `chgrp 10001 auth.conf msmtp.conf` and `chmod 0640 auth.conf msmtp.conf`.
+3. If migrating an existing deployment, stop writes and restore a consistent
+   SQLite backup as `/var/lib/ilmo/app.db` in the volume before serving traffic.
+   The database and its directory must be writable by UID `10001`. A fresh
+   deployment creates an empty database automatically.
+4. Build and start the service with `docker compose up -d --build --wait`.
+   Check its status with `docker compose ps` and logs with
+   `docker compose logs ilmo`.
+5. For public access, terminate HTTPS at a reverse proxy on the Docker host and
+   forward to `http://127.0.0.1:62733`. The app uses HTTP Basic Auth for
+   administrator routes, so keep external access behind HTTPS.
+
+Back up the SQLite database regularly. `docker compose down -v` deletes the
+named volume and its registrations. Keep one app replica for this deployment.
+The existing application generates a new session signing key on startup, so
+users may need to reload open forms after a restart.
+
 ## Run development server
 ```shell
 python3 -m venv env
